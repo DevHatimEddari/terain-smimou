@@ -1,0 +1,146 @@
+<% pageTitle = t.dashboard_title + ' – Terrain Smimou' %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">
+      <i class="bi bi-speedometer2 me-2 text-success"></i><%= t.dashboard_title %>
+    </h4>
+    <small class="text-muted"><%= t.connected_as %> <strong><%= session.adminUsername %></strong></small>
+  </div>
+  <a href="/admin/reservation/new" class="btn btn-green">
+    <i class="bi bi-plus-circle me-1"></i><%= t.add_reservation %>
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card p-3 text-center">
+      <div class="fw-bold fs-2 text-dark"><%= stats.total %></div>
+      <div class="text-muted small"><%= t.total %></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 text-center">
+      <div class="fw-bold fs-2 text-success"><%= stats.confirmées %></div>
+      <div class="text-muted small"><%= t.confirmed_count %></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 text-center">
+      <div class="fw-bold fs-2 text-warning"><%= stats.en_attente %></div>
+      <div class="text-muted small"><%= t.waiting_count %></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 text-center">
+      <div class="fw-bold fs-2 text-danger"><%= stats.annulées %></div>
+      <div class="text-muted small"><%= t.cancelled_count %></div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3 mb-3">
+  <form method="GET" action="/admin" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1"><%= t.filter_status %></label>
+      <select name="statut" class="form-select form-select-sm">
+        <option value=""><%= t.all_statuses %></option>
+        <option value="confirmé"   <%= statut_filter === 'confirmé'   ? 'selected' : '' %>><%= t.confirmed %></option>
+        <option value="en attente" <%= statut_filter === 'en attente' ? 'selected' : '' %>><%= t.waiting %></option>
+        <option value="annulé"     <%= statut_filter === 'annulé'     ? 'selected' : '' %>><%= t.cancelled %></option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1"><%= t.filter_date %></label>
+      <input type="date" name="date" class="form-control form-control-sm" value="<%= date_filter %>">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1"><%= t.filter_sport %></label>
+      <select name="sport" class="form-select form-select-sm">
+        <option value=""><%= t.all_sports %></option>
+        <% sports.forEach(function(s) { %>
+        <option value="<%= s %>" <%= sport_filter === s ? 'selected' : '' %>><%= s %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-green btn-sm flex-fill">
+        <i class="bi bi-funnel me-1"></i><%= t.filter_btn %>
+      </button>
+      <a href="/admin" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x"></i></a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <span class="fw-semibold">
+      <i class="bi bi-table me-2 text-success"></i><%= t.nav_planning %> (<%= reservations.length %>)
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>#</th>
+          <th><%= t.col_name %></th>
+          <th><%= t.col_phone %></th>
+          <th><%= t.col_date %></th>
+          <th><%= t.col_slot %></th>
+          <th><%= t.col_sport %></th>
+          <th><%= t.col_status %></th>
+          <th><%= t.col_registered %></th>
+          <th><%= t.col_actions %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (reservations.length === 0) { %>
+        <tr>
+          <td colspan="9" class="text-center text-muted py-4">
+            <i class="bi bi-inbox fs-3 d-block mb-2"></i><%= t.no_reservations %>
+          </td>
+        </tr>
+        <% } %>
+        <% reservations.forEach(function(r) { %>
+        <tr>
+          <td class="text-muted small"><%= r.id %></td>
+          <td class="fw-semibold"><%= r.nom %></td>
+          <td><a href="tel:<%= r.telephone %>" class="text-decoration-none text-dark"><%= r.telephone %></a></td>
+          <td><i class="bi bi-calendar3 me-1 text-muted"></i><%= formatDate(r.date_reservation) %></td>
+          <td><i class="bi bi-clock me-1 text-muted"></i><%= r.heure_debut %> – <%= r.heure_fin %></td>
+          <td><span class="badge bg-secondary"><%= r.sport %></span></td>
+          <td><span class="badge bg-<%= statutBadge(r.statut) %>"><%= r.statut %></span></td>
+          <td class="text-muted small"><%= formatDateTime(r.created_at) %></td>
+          <td>
+            <div class="d-flex gap-1">
+              <div class="dropdown">
+                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <% [['confirmé','check-circle text-success'],['en attente','hourglass text-warning'],['annulé','x-circle text-danger']].forEach(function(item) { %>
+                  <li>
+                    <form method="POST" action="/admin/reservation/<%= r.id %>/statut">
+                      <input type="hidden" name="statut" value="<%= item[0] %>">
+                      <button type="submit" class="dropdown-item">
+                        <i class="bi bi-<%= item[1] %> me-2"></i><%= item[0].charAt(0).toUpperCase() + item[0].slice(1) %>
+                      </button>
+                    </form>
+                  </li>
+                  <% }); %>
+                </ul>
+              </div>
+              <form method="POST" action="/admin/reservation/<%= r.id %>/delete"
+                    onsubmit="return confirm('<%= t.delete_confirm %>')">
+                <button type="submit" class="btn btn-sm btn-outline-danger">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>

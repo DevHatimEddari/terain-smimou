@@ -1,0 +1,176 @@
+<% pageTitle = t.planning_title + ' – ' + t.months[month] + ' ' + year %>
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-bold mb-0">
+      <i class="bi bi-grid-3x3-gap me-2 text-success"></i>
+      <%= t.planning_title %> – <span class="text-success"><%= t.months[month] %> <%= year %></span>
+    </h4>
+    <small class="text-muted">
+      <%= t.click_hint %> <span class="text-success fw-semibold"><%= t.free %></span> <%= t.click_hint_sub %>
+    </small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/planning?month=<%= prevMonth %>&year=<%= prevYear %>" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-chevron-<%= t.dir === 'rtl' ? 'right' : 'left' %>"></i> <%= t.prev_btn %>
+    </a>
+    <a href="/planning?month=<%= today.getMonth()+1 %>&year=<%= today.getFullYear() %>" class="btn btn-green btn-sm">
+      <%= t.today_btn %>
+    </a>
+    <a href="/planning?month=<%= nextMonth %>&year=<%= nextYear %>" class="btn btn-outline-secondary btn-sm">
+      <%= t.next_btn %> <i class="bi bi-chevron-<%= t.dir === 'rtl' ? 'left' : 'right' %>"></i>
+    </a>
+  </div>
+</div>
+
+<div class="d-flex gap-3 mb-3 flex-wrap">
+  <span class="badge" style="background:#f1f8e9;color:#2e7d32;border:1px solid #a5d6a7;">
+    <i class="bi bi-plus-circle me-1"></i><%= t.legend_free %>
+  </span>
+  <span class="badge" style="background:#e8f5e9;color:#2e7d32;border:1px solid #2e7d32;">
+    <i class="bi bi-check-circle-fill me-1"></i><%= t.confirmed %>
+  </span>
+  <span class="badge" style="background:#fff8e1;color:#f9a825;border:1px solid #ffe082;">
+    <i class="bi bi-hourglass me-1"></i><%= t.waiting %>
+  </span>
+  <span class="badge" style="background:#fce4ec;color:#c62828;border:1px solid #ef9a9a;">
+    <i class="bi bi-x-circle me-1"></i><%= t.cancelled %>
+  </span>
+</div>
+
+<% if (slots && slots.length) { %>
+<div class="card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-bordered planning-table mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th class="day-col"><%= t.col_date %></th>
+          <% slots.forEach(function(slot) { %>
+          <th>
+            <i class="bi bi-clock me-1 opacity-50"></i><%= slot[0] %><br>
+            <span style="font-size:.72rem;opacity:.7;">– <%= slot[1] %></span>
+          </th>
+          <% }); %>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (let day = 1; day <= numDays; day++) { %>
+        <%
+          const wd = weekday(year, month, day);
+          const isToday = (today.getFullYear() === year && today.getMonth()+1 === month && today.getDate() === day);
+          const dayReservations = lookup[day] || {};
+          const dateStr = year + '-' + pad2(month) + '-' + pad2(day);
+          const isWeekend = wd >= 5;
+        %>
+        <tr class="<%= isToday ? 'today-row' : '' %> <%= isWeekend ? 'weekend-row' : '' %>">
+          <td class="day-col">
+            <div class="day-num"><%= pad2(day) %></div>
+            <div class="day-label"><%= t.days[wd] %></div>
+            <% if (isToday) { %>
+            <span class="badge bg-success" style="font-size:.6rem;"><%= t.today_badge %></span>
+            <% } %>
+          </td>
+          <% slots.forEach(function(slot) {
+            const reservation = dayReservations[slot[0]];
+          %>
+          <td>
+            <% if (reservation) { %>
+              <% if (reservation.statut === 'confirmé') { %>
+                <div class="slot-booked">
+                  <span class="slot-name"><%= reservation.nom %></span>
+                  <span class="slot-sport"><i class="bi bi-dribbble me-1"></i><%= reservation.sport %></span>
+                </div>
+              <% } else if (reservation.statut === 'en attente') { %>
+                <div class="slot-booked waiting">
+                  <span class="slot-name"><%= reservation.nom %></span>
+                  <span class="slot-sport"><i class="bi bi-hourglass me-1"></i><%= reservation.sport %></span>
+                </div>
+              <% } else { %>
+                <div class="slot-booked cancelled">
+                  <span class="slot-name"><s><%= reservation.nom %></s></span>
+                  <span class="slot-sport"><%= t.cancelled %></span>
+                </div>
+              <% } %>
+            <% } else { %>
+              <div class="slot-free"
+                   onclick="openReserveModal('<%= dateStr %>','<%= slot[0] %>','<%= slot[1] %>','<%= t.days[wd] %> <%= pad2(day) %> <%= t.months[month] %> <%= year %>')"
+                   title="<%= t.book_btn %>">
+                <i class="bi bi-plus-circle me-1"></i><%= t.free %><br>
+                <button class="reserve-btn"><%= t.book_btn %></button>
+              </div>
+            <% } %>
+          </td>
+          <% }); %>
+        </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<% } else { %>
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle me-2"></i>
+  Aucun créneau actif. Configurez les créneaux depuis l'espace admin.
+</div>
+<% } %>
+
+<!-- Reservation Modal -->
+<div class="modal fade" id="reserveModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">
+          <i class="bi bi-calendar-plus me-2"></i><%= t.modal_title %>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="/reservation">
+        <div class="modal-body">
+          <div class="alert alert-success py-2 mb-3" id="slotInfoBanner">
+            <i class="bi bi-calendar3 me-2"></i><strong id="slotInfoText"></strong>
+          </div>
+          <input type="hidden" name="date_reservation" id="modal_date">
+          <input type="hidden" name="heure_debut" id="modal_heure_debut">
+          <input type="hidden" name="heure_fin" id="modal_heure_fin">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                <%= t.full_name %> <span class="text-danger"><%= t.required_mark %></span>
+              </label>
+              <input type="text" name="nom" class="form-control" placeholder="<%= t.full_name_ph %>" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                <%= t.phone %> <span class="text-danger"><%= t.required_mark %></span>
+              </label>
+              <input type="tel" name="telephone" class="form-control" placeholder="<%= t.phone_ph %>" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                <%= t.sport_label %> <span class="text-danger"><%= t.required_mark %></span>
+              </label>
+              <select name="sport" class="form-select" required>
+                <option value=""><%= t.sport_ph %></option>
+                <% t.sports.forEach(function(s) { %>
+                <option><%= s %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold"><%= t.notes_label %></label>
+              <textarea name="notes" class="form-control" rows="2" placeholder="<%= t.notes_ph %>"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            <%= t.cancel_btn %>
+          </button>
+          <button type="submit" class="btn btn-green fw-bold px-4">
+            <i class="bi bi-send me-1"></i><%= t.send_btn %>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

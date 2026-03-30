@@ -1,0 +1,115 @@
+<% pageTitle = t.settings_title + ' – Terrain Smimou' %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">
+      <i class="bi bi-sliders me-2 text-success"></i><%= t.settings_title %>
+    </h4>
+    <small class="text-muted"><%= t.settings_sub %></small>
+  </div>
+  <a href="/admin" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i><%= t.dashboard_title %>
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card p-4">
+      <h5 class="fw-bold mb-3">
+        <i class="bi bi-list-check me-2 text-success"></i><%= t.slot_list_title %>
+      </h5>
+      <% if (all_slots && all_slots.length) { %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr>
+              <th><%= t.start_time %></th>
+              <th><%= t.end_time %></th>
+              <th><%= t.col_status %></th>
+              <th><%= t.col_actions %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% all_slots.forEach(function(slot) { %>
+            <tr>
+              <td class="fw-semibold"><i class="bi bi-clock me-1 text-muted"></i><%= slot.start_time %></td>
+              <td><%= slot.end_time %></td>
+              <td>
+                <% if (slot.is_active) { %>
+                <span class="badge bg-success"><%= t.active %></span>
+                <% } else { %>
+                <span class="badge bg-secondary"><%= t.inactive %></span>
+                <% } %>
+              </td>
+              <td>
+                <div class="d-flex gap-2">
+                  <form method="POST" action="/admin/settings">
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="slot_id" value="<%= slot.id %>">
+                    <button type="submit" class="btn btn-sm <%= slot.is_active ? 'btn-outline-warning' : 'btn-outline-success' %>">
+                      <i class="bi bi-<%= slot.is_active ? 'pause-circle' : 'play-circle' %>"></i>
+                    </button>
+                  </form>
+                  <form method="POST" action="/admin/settings"
+                        onsubmit="return confirm('<%= t.delete_btn %> ?')">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="slot_id" value="<%= slot.id %>">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <% } else { %>
+      <p class="text-muted text-center py-3">
+        <i class="bi bi-inbox fs-3 d-block mb-2"></i>Aucun créneau configuré.
+      </p>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-4">
+      <h5 class="fw-bold mb-3">
+        <i class="bi bi-plus-circle me-2 text-success"></i><%= t.add_slot_title %>
+      </h5>
+      <form method="POST" action="/admin/settings">
+        <input type="hidden" name="action" value="add">
+        <div class="mb-3">
+          <label class="form-label fw-semibold"><%= t.start_time %></label>
+          <select name="start_time" class="form-select" required>
+            <option value="">--</option>
+            <% ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00'].forEach(function(h) { %>
+            <option><%= h %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold"><%= t.end_time %></label>
+          <select name="end_time" class="form-select" required>
+            <option value="">--</option>
+            <% ['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00','24:00'].forEach(function(h) { %>
+            <option><%= h %></option>
+            <% }); %>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-green w-100 fw-bold">
+          <i class="bi bi-plus-circle me-1"></i><%= t.add_slot_btn %>
+        </button>
+      </form>
+    </div>
+
+    <div class="card p-3 mt-3" style="background:#e8f5e9;border-left:4px solid #2e7d32;">
+      <p class="mb-0 small">
+        <i class="bi bi-info-circle me-2 text-success"></i>
+        Les créneaux <strong>actifs</strong> apparaissent dans le planning public.
+        Les créneaux <strong>inactifs</strong> sont masqués.
+      </p>
+    </div>
+  </div>
+</div>
